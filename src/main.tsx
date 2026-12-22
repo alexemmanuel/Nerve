@@ -77,17 +77,23 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 }
 
 // Clear any stale Service Workers / CacheStorage entries left over from earlier deployments
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  navigator.serviceWorker
-    .getRegistrations()
-    .then((registrations) => Promise.all(registrations.map((reg) => reg.unregister())))
-    .catch(() => {
-      // Ignore in restricted frames
-    });
-  if ('caches' in window) {
-    caches
+if (typeof window !== 'undefined') {
+  if (
+    'serviceWorker' in navigator &&
+    navigator.serviceWorker &&
+    typeof navigator.serviceWorker.getRegistrations === 'function'
+  ) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => Promise.all(registrations.map((reg) => reg.unregister())))
+      .catch(() => {
+        // Ignore in restricted frames
+      });
+  }
+  if ('caches' in window && window.caches && typeof window.caches.keys === 'function') {
+    window.caches
       .keys()
-      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.map((k) => window.caches.delete(k))))
       .catch(() => {
         // Ignore
       });
