@@ -1,0 +1,21 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+public/assets/
+
+# Firebase CLI local caches, debug logs & draft files
+.firebaserc
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+DRAFT_firestore.rules
+
+# Internal audit walkthroughs
+walkthrough.md

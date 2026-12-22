@@ -1,0 +1,84 @@
+name: Firebase Security & Build Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'firebase.json'
+      - 'firebase-blueprint.json'
+      - 'firestore.rules.test.ts'
+      - 'eslint.config.js'
+      - 'src/firebase.ts'
+      - 'package.json'
+      - 'index.html'
+      - 'server.ts'
+      - '.github/workflows/firebase-security.yml'
+  pull_request:
+    paths:
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'firebase.json'
+      - 'firebase-blueprint.json'
+      - 'firestore.rules.test.ts'
+      - 'eslint.config.js'
+      - 'src/firebase.ts'
+      - 'package.json'
+      - 'index.html'
+      - 'server.ts'
+  workflow_dispatch:
+
+jobs:
+  verify-rules-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Lint Firestore Security Rules
+        run: npm run rules:lint
+
+      - name: Validate TypeScript & Firebase Schema
+        run: |
+          npm run lint
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); JSON.parse(require('fs').readFileSync('firebase-blueprint.json','utf8')); JSON.parse(require('fs').readFileSync('firestore.indexes.json','utf8'));"
+
+      - name: Build Frontend Bundle
+        run: npm run build
+
+  deploy-firestore-rules:
+    needs: verify-rules-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Firebase service account secret
+        id: firebase_secret
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.firebase_secret.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Deploy Firestore Security Rules
+        if: steps.firebase_secret.outputs.enabled == 'true'
+        uses: w9jds/firebase-action@master
+        with:
+          args: deploy --only firestore:rules,firestore:indexes
+        env:
+          GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

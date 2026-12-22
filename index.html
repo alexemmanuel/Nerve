@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nerve — Native P2P Dev Work Surface & Incident Response API</title>
+    <meta name="description" content="Nerve: A mutual-follow P2P developer messenger, mobile incident triage workbench, inline Codespaces pairing environment, and universal dev workflow API." />
+    <meta property="og:title" content="Nerve — Native P2P Dev Work Surface & Incident Response API" />
+    <meta property="og:description" content="Nerve: A mutual-follow P2P developer messenger, mobile incident triage workbench, inline Codespaces pairing environment, and universal dev workflow API." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23020617'/%3E%3Cpath d='M18 46V18h6l16 19V18h6v28h-6L24 27v19h-6z' fill='%233b82f6'/%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          if (localStorage.getItem('nerve_theme') === 'light') {
+            root.classList.remove('dark');
+            root.style.backgroundColor = '#ffffff';
+          } else {
+            root.classList.add('dark');
+            root.style.backgroundColor = '#0d1117';
+          }
+        } catch (e) {}
+
+        window.__NERVE_MOUNTED__ = false;
+        window.__nerveBootPendingError = '';
+
+        function renderBootFailure(msg) {
+          if (window.__NERVE_MOUNTED__) return;
+          var cleanMsg = msg || 'Unable to start workspace.';
+          window.__nerveBootPendingError = cleanMsg;
+          var statusEl = document.getElementById('nerve-boot-status');
+          var reloadBtn = document.getElementById('nerve-boot-reload');
+          if (statusEl) statusEl.textContent = cleanMsg;
+          if (reloadBtn) reloadBtn.style.display = 'inline-block';
+        }
+
+        window.__nerveBootError = renderBootFailure;
+
+        window.__nerveHardReload = function () {
+          var reloadNow = function () {
+            try {
+              var u = new URL(window.location.href);
+              u.searchParams.set('_r', String(Date.now()));
+              window.location.replace(u.toString());
+            } catch (e) {
+              window.location.reload();
+            }
+          };
+          var tasks = [];
+          try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+              tasks.push(
+                navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (regs) {
+                    return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                  })
+                  .catch(function () {})
+              );
+            }
+            if ('caches' in window && caches.keys) {
+              tasks.push(
+                caches
+                  .keys()
+                  .then(function (keys) {
+                    return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                  })
+                  .catch(function () {})
+              );
+            }
+          } catch (e) {}
+          if (tasks.length > 0 && typeof Promise !== 'undefined') {
+            Promise.race([
+              Promise.all(tasks),
+              new Promise(function (resolve) { setTimeout(resolve, 1500); }),
+            ]).then(reloadNow, reloadNow);
+          } else {
+            reloadNow();
+          }
+        };
+
+        window.addEventListener(
+          'error',
+          function (ev) {
+            if (window.__NERVE_MOUNTED__) return;
+            var target = ev && ev.target;
+            if (target && target !== window && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+              var resUrl = target.src || target.href || '';
+              if (resUrl && resUrl.indexOf(window.location.origin) === 0) {
+                var shortPath = resUrl.slice(window.location.origin.length);
+                renderBootFailure('Failed to load ' + shortPath + '. Tap below to clear cache and reload.');
+              }
+              return;
+            }
+            renderBootFailure((ev && ev.message) || 'Unable to start workspace.');
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function (ev) {
+          if (window.__NERVE_MOUNTED__) return;
+          var reason = ev && ev.reason;
+          renderBootFailure((reason && reason.message) || 'Network or runtime error while loading.');
+        });
+
+        window.__nerveBootTimer = setTimeout(function () {
+          if (!window.__NERVE_MOUNTED__) {
+            var hint =
+              typeof navigator !== 'undefined' && navigator.onLine === false
+                ? 'You appear to be offline. Reconnect and reload.'
+                : 'Taking longer than expected on this connection. Tap below to clear cache and reload.';
+            renderBootFailure(hint);
+          }
+        }, 10000);
+      })();
+    </script>
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+    </noscript>
+  </head>
+  <body class="bg-white dark:bg-[#0d1117] text-[#1f2328] dark:text-[#e6edf3] antialiased selection:bg-blue-500/30 selection:text-blue-700 dark:selection:text-blue-200">
+    <div id="root">
+      <div id="nerve-boot-shell" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#0d1117;color:#e6edf3;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;">
+        <div style="width:40px;height:40px;border-radius:10px;border:1px solid #30363d;background:#161b22;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </div>
+        <div style="font-size:15px;font-weight:700;letter-spacing:-0.01em;margin-bottom:6px;">Nerve</div>
+        <div id="nerve-boot-status" style="font-size:12px;color:#8b949e;max-width:320px;line-height:1.5;">Loading workspace...</div>
+        <button id="nerve-boot-reload" type="button" onclick="window.__nerveHardReload ? window.__nerveHardReload() : window.location.reload()" style="display:none;margin-top:16px;padding:8px 16px;border-radius:8px;border:none;background:#2563eb;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">Clear Cache &amp; Reload</button>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var shell = document.getElementById('nerve-boot-shell');
+        try {
+          if (shell && !document.documentElement.classList.contains('dark')) {
+            shell.style.background = '#ffffff';
+            shell.style.color = '#1f2328';
+          }
+        } catch (e) {}
+        if (window.__nerveBootPendingError && window.__nerveBootError) {
+          window.__nerveBootError(window.__nerveBootPendingError);
+        }
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap';
+            document.head.appendChild(link);
+          }, 0);
+        });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
