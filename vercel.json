@@ -4,8 +4,7 @@
   "framework": "vite",
   "functions": {
     "api/index.mjs": {
-      "maxDuration": 60,
-      "includeFiles": "firebase-applet-config.json"
+      "maxDuration": 60
     }
   },
   "headers": [

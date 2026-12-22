@@ -21,6 +21,21 @@ dotenv.config();
 type ServerFirebaseConfig = Record<string, string | undefined>;
 
 function loadServerFirebaseConfig(): ServerFirebaseConfig {
+  const rawEnv = (
+    process.env.VITE_FIREBASE_CONFIG ||
+    process.env.FIREBASE_CONFIG ||
+    ''
+  ).trim();
+  if (rawEnv) {
+    try {
+      const parsed = JSON.parse(rawEnv);
+      if (parsed && typeof parsed === 'object') {
+        return parsed as ServerFirebaseConfig;
+      }
+    } catch {
+      // Ignore malformed JSON env fallback
+    }
+  }
   try {
     const localPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     if (fs.existsSync(localPath)) {

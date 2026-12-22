@@ -112,7 +112,7 @@ npm install
 
 ### Environment Variables
 
-Firebase configuration is loaded directly from `firebase-applet-config.json`. Optional server variables (`GEMINI_API_KEY`, `API_KEY_SECRET_SALT`, `SMTP_*`) can be configured in `.env`; local secret files and draft artifacts (`.env*`, `walkthrough.md`, `DRAFT_firestore.rules`) are excluded via `.gitignore`.
+`firebase-applet-config.json` is excluded from Git via `.gitignore`. Locally, Firebase loads automatically from `firebase-applet-config.json`; on Vercel, set `VITE_FIREBASE_CONFIG` to the single-line JSON contents of your Firebase config (along with `GEMINI_API_KEY`). Optional server variables (`API_KEY_SECRET_SALT`, `SMTP_*`) can be configured in `.env` or Vercel Environment Variables; secret/config files and build artifacts (`.env*`, `firebase-applet-config.json`, `walkthrough.md`, `DRAFT_firestore.rules`, `api/_server.mjs`) are excluded via `.gitignore`.
 
 ### Local Development
 

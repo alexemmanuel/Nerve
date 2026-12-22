@@ -38,7 +38,40 @@ import {
 } from 'firebase/firestore';
 import { DeveloperPeer } from './data/mockWorkspaceData';
 import { getActiveClientApiKey } from './utils/securityEncoding';
-import firebaseConfig from '../firebase-applet-config.json';
+type FirebaseAppletConfigShape = {
+  apiKey?: string;
+  authDomain?: string;
+  projectId?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+  appId?: string;
+  measurementId?: string;
+  firestoreDatabaseId?: string;
+};
+
+function loadFirebaseConfig(): FirebaseAppletConfigShape {
+  const rawEnvConfig =
+    (import.meta.env.VITE_FIREBASE_CONFIG as string | undefined)?.trim() || '';
+  if (rawEnvConfig) {
+    try {
+      const parsed = JSON.parse(rawEnvConfig);
+      if (parsed && typeof parsed === 'object') {
+        return parsed as FirebaseAppletConfigShape;
+      }
+    } catch {
+      console.warn('Invalid VITE_FIREBASE_CONFIG JSON; falling back to local config if present.');
+    }
+  }
+
+  const localModules = import.meta.glob('../firebase-applet-config.json', {
+    eager: true,
+    import: 'default',
+  }) as Record<string, FirebaseAppletConfigShape>;
+  const localConfig = Object.values(localModules)[0];
+  return localConfig && typeof localConfig === 'object' ? localConfig : {};
+}
+
+const firebaseConfig = loadFirebaseConfig();
 
 const resolvedFirestoreDatabaseId = (
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || ''
@@ -175,7 +208,7 @@ function requireFirebaseAuth(authInst?: Auth | null): Auth {
   const target = authInst || auth;
   if (!isFirebaseConfigured || !target) {
     throw new Error(
-      'Firebase is not configured. Please ensure firebase-applet-config.json contains valid project credentials.'
+      'Firebase is not configured. Set VITE_FIREBASE_CONFIG in your hosting environment variables or provide a local firebase-applet-config.json.'
     );
   }
   return target;
