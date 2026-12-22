@@ -37,16 +37,19 @@ function loadServerFirebaseConfig(): ServerFirebaseConfig {
 
 const firebaseAppletConfig = loadServerFirebaseConfig();
 
+const isVercelRuntime = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
 const app = express();
 const httpServer = createHttpServer(app);
-const io = new SocketIOServer(httpServer, {
-  path: '/socket.io',
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
-  },
-  maxHttpBufferSize: 5e6,
-});
+const io = isVercelRuntime
+  ? null
+  : new SocketIOServer(httpServer, {
+      path: '/socket.io',
+      cors: {
+        origin: '*',
+        methods: ['GET', 'POST'],
+      },
+      maxHttpBufferSize: 5e6,
+    });
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '5mb' }));
@@ -61,6 +64,34 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   );
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
+  }
+  next();
+});
+
+// Normalize request URL in serverless runtimes when Vercel rewrites /api/* -> /api/index.mjs?__nerve_path=*
+app.use((req: Request, _res: Response, next: NextFunction) => {
+  try {
+    const parsedUrl = new URL(req.url, 'http://localhost');
+    if (parsedUrl.searchParams.has('__nerve_path')) {
+      const rawSubpath = (parsedUrl.searchParams.get('__nerve_path') || '').replace(/^\/+/, '');
+      parsedUrl.searchParams.delete('__nerve_path');
+      const remainingQuery = parsedUrl.searchParams.toString();
+      const targetPath = rawSubpath ? `/api/${rawSubpath}` : '/api';
+      req.url = remainingQuery ? `${targetPath}?${remainingQuery}` : targetPath;
+      if (req.query && '__nerve_path' in req.query) {
+        delete (req.query as Record<string, unknown>).__nerve_path;
+      }
+    } else if (parsedUrl.pathname === '/api/index' || parsedUrl.pathname === '/api/index.mjs') {
+      const remainingQuery = parsedUrl.searchParams.toString();
+      req.url = remainingQuery ? `/api?${remainingQuery}` : '/api';
+    } else if (
+      !parsedUrl.pathname.startsWith('/api') &&
+      (parsedUrl.pathname.startsWith('/v1') || parsedUrl.pathname === '/health' || parsedUrl.pathname.startsWith('/health/'))
+    ) {
+      req.url = `/api${req.url}`;
+    }
+  } catch {
+    // Keep original req.url if URL parsing fails
   }
   next();
 });
@@ -605,7 +636,7 @@ app.get('/api/v1/health', async (req, res) => {
     protocol: 'nerve.health.v1',
     engineVersion: '2.0.0',
     contactEmail: NERVE_CONTACT_EMAIL,
-    runtime: 'node-express',
+    runtime: isVercelRuntime ? 'vercel-serverless' : 'node-express',
     geminiModel: GEMINI_PRIMARY_MODEL,
     geminiFallbackModel: GEMINI_FALLBACK_MODEL,
     geminiKeyConfigured,
@@ -1109,7 +1140,7 @@ app.get('/api/v1/engine/manifest', authenticateApiKey, (req, res) => {
     protocol: 'nerve.engine.gateway.v1',
     engineVersion: '2.0.0',
     contactEmail: NERVE_CONTACT_EMAIL,
-    runtime: 'node-express',
+    runtime: isVercelRuntime ? 'vercel-serverless' : 'node-express',
     geminiModel: 'gemini-4-hydrogen',
     supportedGeminiKeyPrefixes: ['AQ.', 'AIza'],
     healthEndpoint: '/api/v1/health',
@@ -2369,7 +2400,7 @@ app.post('/api/v1/engine/call', authenticateApiKey, async (req, res) => {
         protocol: 'nerve.health.v1',
         engineVersion: '2.0.0',
         contactEmail: NERVE_CONTACT_EMAIL,
-        runtime: 'node-express',
+        runtime: isVercelRuntime ? 'vercel-serverless' : 'node-express',
         geminiModel: 'gemini-4-hydrogen',
         geminiKeyConfigured: geminiConfigured,
         geminiKeyPrefix: geminiConfigured
@@ -6534,7 +6565,7 @@ const executeRealGitHubOrWorkspaceCommand = async (
         lines.push(`  Check: ${c.name} -> ${state}`);
       }
       return { output: lines.join('\n'), exitCode: hasFailure ? 1 : 0 };
-    } else {
+    } else if (!isVercelRuntime) {
       const args = lower.startsWith('npm test')
         ? ['test']
         : ['exec', '--', 'tsc', '--noEmit'];
@@ -7305,7 +7336,9 @@ async function startServer() {
   });
 
   const gracefulShutdown = () => {
-    io.close();
+    if (io) {
+      io.close();
+    }
     if (viteServer) {
       viteServer.close().catch(() => {});
     }
@@ -7320,7 +7353,9 @@ async function startServer() {
 export { app, httpServer };
 export default app;
 
-startServer().catch((err) => {
-  console.error('Fatal server startup error:', err);
-  process.exit(1);
-});
+if (!isVercelRuntime) {
+  startServer().catch((err) => {
+    console.error('Fatal server startup error:', err);
+    process.exit(1);
+  });
+}
