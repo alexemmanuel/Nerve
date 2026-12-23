@@ -11,7 +11,10 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "rules:lint": "eslint firestore.rules",
-    "test": "tsc --noEmit"
+    "test:rules": "tsx scripts/test-firestore-rules.ts",
+    "test:rules:emulator": "firebase emulators:exec --only firestore --project demo-nerve-rules \"npm run test:rules\"",
+    "verify:security": "tsx scripts/verify-security.ts",
+    "test": "npm run lint && npm run rules:lint && npm run verify:security"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -36,13 +39,14 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

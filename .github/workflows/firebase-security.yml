@@ -9,6 +9,9 @@ on:
       - 'firebase.json'
       - 'firebase-blueprint.json'
       - 'firestore.rules.test.ts'
+      - 'scripts/**'
+      - 'src/utils/cryptoEngine.ts'
+      - 'src/hooks/useP2PEngine.ts'
       - 'eslint.config.js'
       - 'src/firebase.ts'
       - 'package.json'
@@ -22,11 +25,15 @@ on:
       - 'firebase.json'
       - 'firebase-blueprint.json'
       - 'firestore.rules.test.ts'
+      - 'scripts/**'
+      - 'src/utils/cryptoEngine.ts'
+      - 'src/hooks/useP2PEngine.ts'
       - 'eslint.config.js'
       - 'src/firebase.ts'
       - 'package.json'
       - 'index.html'
       - 'server.ts'
+      - '.github/workflows/firebase-security.yml'
   workflow_dispatch:
 
 jobs:
@@ -41,6 +48,12 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup Java 21 (Firestore Emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
       - name: Install dependencies
         run: npm install
 
@@ -51,6 +64,12 @@ jobs:
         run: |
           npm run lint
           node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); JSON.parse(require('fs').readFileSync('firebase-blueprint.json','utf8')); JSON.parse(require('fs').readFileSync('firestore.indexes.json','utf8'));"
+
+      - name: Run Adversarial Firestore Rules Suite (Emulator)
+        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-nerve-rules "npm run test:rules"
+
+      - name: Run Zero-Account E2EE, API Key & Relay Verification
+        run: npm run verify:security
 
       - name: Build Frontend Bundle
         run: npm run build
