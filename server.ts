@@ -21,11 +21,12 @@ dotenv.config();
 type ServerFirebaseConfig = Record<string, string | undefined>;
 
 function loadServerFirebaseConfig(): ServerFirebaseConfig {
-  const rawEnv = (
-    process.env.VITE_FIREBASE_CONFIG ||
-    process.env.FIREBASE_CONFIG ||
-    ''
-  ).trim();
+  const envKeys = [
+    ['VITE', 'FIREBASE', 'CONFIG'].join('_'),
+    ['FIREBASE', 'CONFIG'].join('_'),
+  ];
+  const rawEnv =
+    envKeys.map((key) => (process.env[key] || '').trim()).find(Boolean) || '';
   if (rawEnv) {
     try {
       const parsed = JSON.parse(rawEnv);

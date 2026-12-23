@@ -49,9 +49,13 @@ type FirebaseAppletConfigShape = {
   firestoreDatabaseId?: string;
 };
 
+declare const __NERVE_FIREBASE_CONFIG_JSON__: string | undefined;
+
 function loadFirebaseConfig(): FirebaseAppletConfigShape {
   const rawEnvConfig =
-    (import.meta.env.VITE_FIREBASE_CONFIG as string | undefined)?.trim() || '';
+    typeof __NERVE_FIREBASE_CONFIG_JSON__ === 'string'
+      ? __NERVE_FIREBASE_CONFIG_JSON__.trim()
+      : '';
   if (rawEnvConfig) {
     try {
       const parsed = JSON.parse(rawEnvConfig);
@@ -59,7 +63,7 @@ function loadFirebaseConfig(): FirebaseAppletConfigShape {
         return parsed as FirebaseAppletConfigShape;
       }
     } catch {
-      console.warn('Invalid VITE_FIREBASE_CONFIG JSON; falling back to local config if present.');
+      console.warn('Invalid hosted Firebase config JSON; falling back to local config if present.');
     }
   }
 
@@ -208,7 +212,7 @@ function requireFirebaseAuth(authInst?: Auth | null): Auth {
   const target = authInst || auth;
   if (!isFirebaseConfigured || !target) {
     throw new Error(
-      'Firebase is not configured. Set VITE_FIREBASE_CONFIG in your hosting environment variables or provide a local firebase-applet-config.json.'
+      'Sign-in is temporarily unavailable because authentication is not configured for this environment.'
     );
   }
   return target;

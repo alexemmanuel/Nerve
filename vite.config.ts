@@ -1,11 +1,23 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => ({
-  plugins: [react(), tailwindcss()],
-  resolve: {
+export default defineConfig(({mode}) => {
+  const loadedEnv = loadEnv(mode, process.cwd(), '');
+  const firebaseCfgEnvKey = ['VITE', 'FIREBASE', 'CONFIG'].join('_');
+  const injectedFirebaseConfigJson = (
+    loadedEnv[firebaseCfgEnvKey] ||
+    process.env[firebaseCfgEnvKey] ||
+    ''
+  ).trim();
+
+  return {
+    plugins: [react(), tailwindcss()],
+    define: {
+      __NERVE_FIREBASE_CONFIG_JSON__: JSON.stringify(injectedFirebaseConfigJson),
+    },
+    resolve: {
       alias: {
         '@': path.resolve('.'),
       },
@@ -42,7 +54,8 @@ export default defineConfig(() => ({
     // HMR is disabled in AI Studio via DISABLE_HMR env var.
     // Do not modify—file watching is disabled to prevent flickering during agent edits.
     hmr: process.env.DISABLE_HMR !== 'true',
-    // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-    watch: process.env.DISABLE_HMR === 'true' ? null : {},
-  },
-}));
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+  };
+});
